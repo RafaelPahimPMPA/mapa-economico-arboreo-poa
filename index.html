@@ -151,6 +151,7 @@
   .lctrls,.rctrls{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:6px}
   .lzbtn,.rzbtn{width:34px;height:34px;border:1px solid #d7e0d8;background:#fff;border-radius:8px;font-size:18px;cursor:pointer;color:#15271c;box-shadow:0 1px 4px rgba(0,0,0,.12)}
   .lzbtn:hover,.rzbtn:hover{background:#eef6f0}
+  .lzbtn.on,.rzbtn.on{background:#15803d;color:#fff;border-color:#15803d}
   .lbadge,.rbadge{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.93);border:1px solid #d7e0d8;border-radius:8px;padding:7px 11px;font-size:11.5px;color:#5b6b61;max-width:460px;line-height:1.4}
   .lloading,.rloading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:#5b6b61;background:#eef2ee;z-index:9}
   /* ===== econométrica ===== */
@@ -349,6 +350,7 @@
         <button class="lzbtn" id="lzin">+</button>
         <button class="lzbtn" id="lzout">−</button>
         <button class="lzbtn" id="lzreset" title="Enquadrar" style="font-size:13px">⤢</button>
+        <button class="lzbtn" id="lnames" title="Mostrar / ocultar nomes dos bairros" style="font-size:12px;font-weight:700">Aa</button>
       </div>
       <div class="lbadge" id="lbadge"></div>
     </div>
@@ -371,6 +373,7 @@
         <button class="rzbtn" id="rzin">+</button>
         <button class="rzbtn" id="rzout">−</button>
         <button class="rzbtn" id="rzreset" title="Enquadrar" style="font-size:13px">⤢</button>
+        <button class="rzbtn" id="rnames" title="Mostrar / ocultar nomes dos bairros" style="font-size:12px;font-weight:700">Aa</button>
       </div>
       <div class="rbadge" id="rbadge"></div>
     </div>
@@ -1081,6 +1084,20 @@ function initLote(){
     }
     ctx.setLineDash([]);
   }
+  /* ---- nomes dos bairros (toggle), centroides do GEO ---- */
+  const LABELS=[];
+  (function(){ if(typeof GEO==='undefined'||!GEO.features) return;
+    GEO.features.forEach(f=>{ const g=f.geometry, nm=f.properties&&f.properties.nome; if(!g||!nm) return;
+      let sx=0,sy=0,n=0; const polys=g.type==='Polygon'?[g.coordinates]:(g.type==='MultiPolygon'?g.coordinates:[]);
+      polys.forEach(rings=>{ (rings[0]||[]).forEach(c=>{ sx+=c[0]; sy+=c[1]; n++; }); });
+      if(n){ const w=projW(sx/n,sy/n); LABELS.push({x:w[0],y:w[1],nm:nm}); } });
+  })();
+  let showNames=false;
+  function drawNames(){ if(!showNames||!LABELS.length) return;
+    ctx.font='600 11px ui-sans-serif,system-ui,-apple-system,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.lineJoin='round'; ctx.lineWidth=3; ctx.strokeStyle='rgba(255,255,255,.92)'; ctx.fillStyle='#14271c';
+    for(const L of LABELS){ const px=L.x*scale+tx, py=L.y*scale+ty; if(px<-60||px>cw+60||py<-16||py>ch+16) continue; ctx.strokeText(L.nm,px,py); ctx.fillText(L.nm,px,py); }
+  }
   const cv=document.getElementById('lcv'), ctx=cv.getContext('2d');
   const stage=document.getElementById('lstage');
   let dpr=Math.max(1,window.devicePixelRatio||1), cw=0,ch=0, scale=1, tx=0, ty=0;
@@ -1099,6 +1116,7 @@ function initLote(){
     ctx.lineWidth=0.8/scale; ctx.strokeStyle='rgba(20,39,28,.5)'; ctx.stroke(borderPath);
     drawOv();
     ctx.setTransform(dpr,0,0,dpr,0,0);
+    drawNames();
   }
   (function buildLoteChips(){
     const lbar=document.getElementById('lbar'); if(!lbar) return;
@@ -1123,6 +1141,7 @@ function initLote(){
   document.getElementById('lzin').onclick=()=>zoomAt(cw/2,ch/2,1.35);
   document.getElementById('lzout').onclick=()=>zoomAt(cw/2,ch/2,1/1.35);
   document.getElementById('lzreset').onclick=()=>{ fit(); draw(); };
+  document.getElementById('lnames').onclick=function(){ showNames=!showNames; this.classList.toggle('on',showNames); draw(); };
   document.getElementById('lmetricsel').addEventListener('click',e=>{
     const b=e.target.closest('.lmbtn'); if(!b||b.dataset.m===metric)return;
     metric=b.dataset.m;
@@ -1177,6 +1196,20 @@ function initRua(){
     }
     ctx.setLineDash([]);
   }
+  /* ---- nomes dos bairros (toggle), centroides do GEO ---- */
+  const LABELS=[];
+  (function(){ if(typeof GEO==='undefined'||!GEO.features) return;
+    GEO.features.forEach(f=>{ const g=f.geometry, nm=f.properties&&f.properties.nome; if(!g||!nm) return;
+      let sx=0,sy=0,n=0; const polys=g.type==='Polygon'?[g.coordinates]:(g.type==='MultiPolygon'?g.coordinates:[]);
+      polys.forEach(rings=>{ (rings[0]||[]).forEach(c=>{ sx+=c[0]; sy+=c[1]; n++; }); });
+      if(n){ const w=projW(sx/n,sy/n); LABELS.push({x:w[0],y:w[1],nm:nm}); } });
+  })();
+  let showNames=false;
+  function drawNames(){ if(!showNames||!LABELS.length) return;
+    ctx.font='600 11px ui-sans-serif,system-ui,-apple-system,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.lineJoin='round'; ctx.lineWidth=3; ctx.strokeStyle='rgba(255,255,255,.92)'; ctx.fillStyle='#14271c';
+    for(const L of LABELS){ const px=L.x*scale+tx, py=L.y*scale+ty; if(px<-60||px>cw+60||py<-16||py>ch+16) continue; ctx.strokeText(L.nm,px,py); ctx.fillText(L.nm,px,py); }
+  }
   const cv=document.getElementById('rcv'), ctx=cv.getContext('2d');
   const stage=document.getElementById('rstage');
   let dpr=Math.max(1,window.devicePixelRatio||1), cw=0,ch=0, scale=1, tx=0, ty=0;
@@ -1193,6 +1226,7 @@ function initRua(){
     ctx.lineWidth=0.8/scale; ctx.strokeStyle='rgba(20,39,28,.5)'; ctx.stroke(borderPath);
     drawOv();
     ctx.setTransform(dpr,0,0,dpr,0,0);
+    drawNames();
   }
   function legend(){
     const cats=META[metric].cats, tot=(META.totais&&META.totais[metric])||[];
@@ -1219,6 +1253,7 @@ function initRua(){
   document.getElementById('rzin').onclick=()=>zoomAt(cw/2,ch/2,1.35);
   document.getElementById('rzout').onclick=()=>zoomAt(cw/2,ch/2,1/1.35);
   document.getElementById('rzreset').onclick=()=>{ fit(); draw(); };
+  document.getElementById('rnames').onclick=function(){ showNames=!showNames; this.classList.toggle('on',showNames); draw(); };
   document.getElementById('rmetricsel').addEventListener('click',e=>{
     const b=e.target.closest('.rmbtn'); if(!b||b.dataset.m===metric)return;
     metric=b.dataset.m; only=-1;
