@@ -437,6 +437,7 @@
       <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
         <div class="card" style="flex:2 1 460px;min-width:300px;padding:10px;position:relative">
           <svg id="ajmap" style="width:100%;height:auto;display:block" aria-label="Ajuste IBGE por bairro"></svg>
+          <div class="tt" id="ajtt"></div>
         </div>
         <div class="card" style="flex:1 1 280px;min-width:240px;padding:12px 14px">
           <div id="ajrank-h" style="font-weight:700;font-size:13.5px;margin-bottom:8px;color:var(--t1,#14271c)">Ranking dos bairros</div>
@@ -1475,12 +1476,22 @@ function initAjBairro(){
   if(_ajbDone) return; _ajbDone=true;
   const asvg=document.getElementById('ajmap'); asvg.setAttribute('viewBox',`0 0 ${W} ${H.toFixed(0)}`);
   const acells=[];
+  const ajtt=document.getElementById('ajtt'), ajcard=asvg.parentElement;
+  const cm=v=>String(v).replace('.',',');
+  function showTT(ev,nm){ const o=AJB[nm], r=ajcard.getBoundingClientRect();
+    ajtt.style.left=(ev.clientX-r.left)+'px'; ajtt.style.top=(ev.clientY-r.top)+'px';
+    ajtt.innerHTML='<b>'+nm+'</b>'+(o
+      ?'<br>Ruas arborizadas: <span class="pc">'+cm(o.pA)+'%</span> → <span class="pc">'+cm(o.pD)+'%</span>'
+       +'<br>'+cm(o.im)+'% das faces subiram de classe'
+       +'<br>'+o.f.toLocaleString('pt-BR')+' faces de quadra'
+      :'<br>sem dados'); ajtt.style.opacity=1; }
+  function hideTT(){ ajtt.style.opacity=0; }
   GEO.features.forEach(f=>{ const nm=f.properties.nome;
     const el=document.createElementNS(SVGNS,'path'); el.setAttribute('d',pathOf(f)); el.setAttribute('class','bairro');
-    const ti=document.createElementNS(SVGNS,'title'); el.appendChild(ti);
     el.addEventListener('mouseenter',()=>el.classList.add('hl'));
-    el.addEventListener('mouseleave',()=>el.classList.remove('hl'));
-    asvg.appendChild(el); acells.push({el,ti,nm}); });
+    el.addEventListener('mousemove',ev=>showTT(ev,nm));
+    el.addEventListener('mouseleave',()=>{ hideTT(); el.classList.remove('hl'); });
+    asvg.appendChild(el); acells.push({el,nm}); });
   function dmaxOf(key){ const m=AJBM[key]; if(m.dmax!=null) return m.dmax; let mx=1; acells.forEach(c=>{ const o=AJB[c.nm]; if(o&&o[key]>mx) mx=o[key]; }); return Math.ceil(mx); }
   function legend(dmx){
     const grad=`linear-gradient(90deg, rgb(${STOPS[0].join(',')}), rgb(${STOPS[STOPS.length-1].join(',')}))`;
@@ -1502,9 +1513,7 @@ function initAjBairro(){
     }).join('');
   }
   function paint(){ const key=ajbMetric, dmx=dmaxOf(key), mm={dmin:0,dmax:dmx};
-    acells.forEach(c=>{ const o=AJB[c.nm], v=o?o[key]:null;
-      c.el.setAttribute('fill', greenFor(v,mm));
-      c.ti.textContent = c.nm+' — '+(v!=null?v+'%':'sem dados')+(o?` · ${o.f.toLocaleString('pt-BR')} faces`:''); });
+    acells.forEach(c=>{ const o=AJB[c.nm], v=o?o[key]:null; c.el.setAttribute('fill', greenFor(v,mm)); });
     legend(dmx); ranking(key);
   }
   document.getElementById('ajbsel').addEventListener('click',e=>{ const b=e.target.closest('.rmbtn'); if(!b||b.dataset.m===ajbMetric) return;
